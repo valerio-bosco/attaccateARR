@@ -1,0 +1,96 @@
+# Link e widget dei servizi. Le chiavi arrivano da variabili d'ambiente HOMEPAGE_VAR_*,
+# scritte da scripts/provision.py (mai nei file del progetto).
+
+- Guardare e chiedere:
+    - Jellyfin:
+        icon: jellyfin.svg
+        href: http://easy-server:8096
+        description: Film, serie e musica
+        server: local
+        container: attaccatearr-jellyfin-1
+    - Jellyseerr:
+        icon: jellyseerr.svg
+        href: http://easy-server:5055
+        description: Chiedi un film o una serie
+        server: local
+        container: attaccatearr-jellyseerr-1
+
+- Libreria:
+    - Sonarr:
+        icon: sonarr.svg
+        href: http://easy-server:8989
+        description: Serie TV
+        server: local
+        container: attaccatearr-sonarr-1
+        widget:
+          type: sonarr
+          url: http://localhost:8989
+          key: "{{HOMEPAGE_VAR_SONARR_KEY}}"
+    - Radarr:
+        icon: radarr.svg
+        href: http://easy-server:7878
+        description: Film
+        server: local
+        container: attaccatearr-radarr-1
+        widget:
+          type: radarr
+          url: http://localhost:7878
+          key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
+    - Lidarr:
+        icon: lidarr.svg
+        href: http://easy-server:8686
+        description: Musica
+        server: local
+        container: attaccatearr-lidarr-1
+        widget:
+          type: lidarr
+          url: http://localhost:8686
+          key: "{{HOMEPAGE_VAR_LIDARR_KEY}}"
+    - Bazarr:
+        icon: bazarr.svg
+        href: http://easy-server:6767
+        description: Sottotitoli
+        server: local
+        container: attaccatearr-bazarr-1
+        widget:
+          type: bazarr
+          url: http://localhost:6767
+          key: "{{HOMEPAGE_VAR_BAZARR_KEY}}"
+
+- Download:
+    - qBittorrent:
+        icon: qbittorrent.svg
+        href: http://easy-server:8080
+        description: Download
+        server: local
+        container: attaccatearr-qbittorrent-1
+        widget:
+          type: qbittorrent
+          url: http://localhost:8080
+          username: "{{HOMEPAGE_VAR_ADMIN_USER}}"
+          password: "{{HOMEPAGE_VAR_ADMIN_PASSWORD}}"
+    - Prowlarr:
+        icon: prowlarr.svg
+        href: http://easy-server:9696
+        description: Fonti di ricerca
+        server: local
+        container: attaccatearr-prowlarr-1
+        widget:
+          type: prowlarr
+          url: http://localhost:9696
+          key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
+    - FlareSolverr:
+        icon: flaresolverr.svg
+        description: Aiuta Prowlarr con Cloudflare
+        server: local
+        container: attaccatearr-flaresolverr-1
+
+- Rete:
+    - AdGuard Home:
+        icon: adguard-home.svg
+        href: http://easy-server
+        description: Blocco pubblicità (DNS)
+    - Cartelle di rete:
+        icon: mdi-folder-network
+        href: smb://easy-server/Condivisa
+        description: smb://easy-server/Media · /Condivisa

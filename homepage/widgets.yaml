@@ -1,0 +1,14 @@
+- resources:
+    label: Server
+    cpu: true
+    memory: true
+    cputemp: false
+    uptime: true
+- resources:
+    label: Archivio
+    disk: /data
+- datetime:
+    text_size: xl
+    format:
+      timeStyle: short
+      dateStyle: long

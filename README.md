@@ -92,3 +92,10 @@ qBittorrent lo scarica → Sonarr/Radarr lo spostano e rinominano nella libreria
 ## Nota legale
 Gli *arr sono strumenti legali. Scaricare film, serie o musica protetti da diritto d'autore senza
 averne i diritti in Italia è illegale. Da usare con contenuti propri o liberamente distribuibili.
+
+## Pagina iniziale (Homepage)
+`http://easy-server:3001` — configurazione in `homepage/` (copiata da `provision.py`).
+Risorse del server, spazio dell'archivio, stato dei container (gruppo `docker` dell'host,
+`DOCKER_GID` in `.env`) e widget di Sonarr, Radarr, Lidarr, Bazarr, qBittorrent, Prowlarr.
+Le chiavi API arrivano da `${CONFIG}/homepage-keys.env` (scritto da `provision.py`, permessi 600).
+I link usano il nome `easy-server` (risolto da Tailscale/MagicDNS). Anteprima: `docs/homepage.png`.

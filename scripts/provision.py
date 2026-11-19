@@ -303,6 +303,38 @@ radarr:
         log("recyclarr: dimensioni di qualità di serie e film")
 
 
+def bazarr_key():
+    with open(f"{CONFIG}/bazarr/config/config.yaml") as f:
+        m = re.search(r"^auth:\n(?:[ ]+.*\n)*?[ ]+apikey:\s*(\S+)", f.read(), re.M)
+    return m.group(1) if m else ""
+
+
+def setup_homepage(arrs):
+    changed = False
+    src = "homepage"
+    for name in sorted(os.listdir(src)):
+        with open(os.path.join(src, name)) as f:
+            changed |= write_if_changed(f"{CONFIG}/homepage/{name}", f.read())
+    keys = {
+        "HOMEPAGE_VAR_SONARR_KEY": arrs["sonarr"].key,
+        "HOMEPAGE_VAR_RADARR_KEY": arrs["radarr"].key,
+        "HOMEPAGE_VAR_LIDARR_KEY": arrs["lidarr"].key,
+        "HOMEPAGE_VAR_PROWLARR_KEY": api_key("prowlarr"),
+        "HOMEPAGE_VAR_BAZARR_KEY": bazarr_key(),
+        "HOMEPAGE_VAR_ADMIN_USER": USER,
+        "HOMEPAGE_VAR_ADMIN_PASSWORD": PASSWORD,
+    }
+    env = "".join(f"{k}={v}\n" for k, v in keys.items())
+    keys_path = f"{CONFIG}/homepage-keys.env"
+    if write_if_changed(keys_path, env):
+        os.chmod(keys_path, 0o600)
+        changed = True
+    if changed:
+        subprocess.run(["docker", "compose", "up", "-d", "--force-recreate", "homepage"],
+                       check=True, capture_output=True)
+        log("homepage: pagina iniziale con widget dei servizi")
+
+
 def main():
     setup_qbittorrent()
     arrs = {name: setup_arr(name) for name in ARRS}
@@ -310,6 +342,7 @@ def main():
     setup_bazarr(arrs)
     setup_unpackerr(arrs)
     setup_recyclarr(arrs)
+    setup_homepage(arrs)
     log("fatto")
 
 

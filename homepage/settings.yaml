@@ -1,0 +1,22 @@
+# Homepage: pagina iniziale del NAS (https://gethomepage.dev)
+title: attaccateARR
+description: NAS di casa
+theme: dark
+color: neutral
+language: it
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
+layout:
+  Guardare e chiedere:
+    style: row
+    columns: 2
+  Libreria:
+    style: row
+    columns: 3
+  Download:
+    style: row
+    columns: 3
+  Rete:
+    style: row
+    columns: 2

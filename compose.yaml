@@ -107,7 +107,14 @@ services:
     image: ghcr.io/gethomepage/homepage:latest
     environment:
       <<: *env
+      PGID: ${DOCKER_GID}   # gruppo docker: legge lo stato dei container dal socket
       PORT: "3001"
       HOMEPAGE_ALLOWED_HOSTS: ${HOMEPAGE_ALLOWED_HOSTS}
+    env_file:
+      # chiavi API per i widget, scritte da scripts/provision.py
+      - path: ${CONFIG}/homepage-keys.env
+        required: false
     volumes:
       - ${CONFIG}/homepage:/app/config
+      - ${DATA}:/data:ro                              # spazio disco nel widget
+      - /var/run/docker.sock:/var/run/docker.sock:ro  # stato dei container
