@@ -1,9 +1,18 @@
 # attaccateARR
 
-Studio e, in futuro, costruzione di un piccolo NAS casalingo con la suite *arr
-(per esempio su Raspberry Pi o mini PC), con una configurazione riproducibile.
+Suite *arr (NAS multimediale) da installare su **easy-server** (il Redmi Note 8 con Nura,
+vedi `~/Projects/easy-server`), con una configurazione Docker Compose riproducibile,
+da poter spostare un domani su un Raspberry Pi o un mini PC.
 
-## Stato: studio (19 nov 2026)
+## Stato: progettazione (19 nov 2026)
+
+## Su easy-server
+- Docker supportato dal kernel (namespace, cgroup, overlayfs, veth, bridge, NAT come moduli);
+  pacchetti `docker` e `docker-cli-compose` disponibili.
+- Spazio: 43 GB liberi sulla memoria interna. Slot microSD attivo nel kernel: è la via per la libreria.
+- Niente accelerazione video hardware: Jellyfin deve riprodurre i file così come sono (direct play),
+  la conversione al volo sarebbe troppo lenta.
+- Accesso da fuori casa già pronto tramite Tailscale.
 
 ## Cos'è un NAS
 Un computer sempre acceso, con dei dischi, che rende disponibili file e servizi
