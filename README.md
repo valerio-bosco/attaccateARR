@@ -4,7 +4,30 @@ Suite *arr (NAS multimediale) da installare su **easy-server** (il Redmi Note 8 
 vedi `~/Projects/easy-server`), con una configurazione Docker Compose riproducibile,
 da poter spostare un domani su un Raspberry Pi o un mini PC.
 
-## Stato: progettazione (19 nov 2026)
+## Stato: installazione (19 nov 2026)
+
+## Struttura del progetto
+- `compose.yaml`: tutti i servizi, rete dell'host (niente NAT di Docker).
+- `.env.example` → `.env`: percorsi, utente, fuso orario. È l'unico file da cambiare per un'altra macchina.
+- `host/`: preparazione dell'host Alpine/Nura (utente `arr` 1100, cartelle, firewall, `daemon.json` di Docker).
+- `scripts/deploy.sh [setup]`: copia su `/opt/attaccateARR` dell'host e fa `docker compose up -d`.
+
+## Servizi e porte
+| Servizio | Porta | Note |
+|----------|-------|------|
+| Homepage | 3001 | pagina iniziale con i link |
+| Jellyfin | 8096 | media server |
+| Jellyseerr | 5055 | richieste |
+| Sonarr | 8989 | serie |
+| Radarr | 7878 | film |
+| Lidarr | 8686 | musica |
+| Bazarr | 6767 | sottotitoli |
+| Prowlarr | 9696 | indexer |
+| qBittorrent | 8080 (web), 6881 (torrent) | client di download |
+| FlareSolverr | 8191 | solo locale, lo usa Prowlarr |
+| Unpackerr, Recyclarr | — | lavorano in background |
+
+Readarr (libri) escluso: progetto abbandonato nel 2025.
 
 ## Su easy-server
 - Docker supportato dal kernel (namespace, cgroup, overlayfs, veth, bridge, NAT come moduli);

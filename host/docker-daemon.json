@@ -1,0 +1,7 @@
+{
+  "iptables": false,
+  "ip6tables": false,
+  "bridge": "none",
+  "log-driver": "local",
+  "log-opts": { "max-size": "10m", "max-file": "3" }
+}
