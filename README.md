@@ -6,6 +6,8 @@ da poter spostare un domani su un Raspberry Pi o un mini PC.
 
 ## Stato: suite collegata (19 nov 2026)
 
+**Documentazione completa in [`docs/`](docs/README.md)**: architettura, componenti, operazioni.
+
 ## Accesso
 - Utente e password di amministrazione in `secrets.env` (sul PC, fuori da git; copiato sull'host
   con permessi 600). Valgono per Sonarr, Radarr, Lidarr, Prowlarr, Bazarr e qBittorrent.
