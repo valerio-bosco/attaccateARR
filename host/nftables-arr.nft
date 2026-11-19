@@ -1,6 +1,7 @@
 table inet filter {
 	chain input {
 		iifname "wlan*" tcp dport { 3001, 5055, 6767, 7878, 8080, 8096, 8686, 8989, 9696 } accept comment "attaccateARR: web UI dalla rete di casa"
+		iifname "wlan*" tcp dport 445 accept comment "attaccateARR: cartelle di rete (Samba)"
 		tcp dport 6881 accept comment "attaccateARR: torrent in ingresso"
 		udp dport 6881 accept comment "attaccateARR: torrent in ingresso"
 	}

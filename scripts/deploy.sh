@@ -17,7 +17,7 @@ ssh_opts=(${ARR_SSH_OPTS:-})
 sudo_cmd='sudo'
 [ -n "${SUDO_PASS:-}" ] && sudo_cmd="echo '$SUDO_PASS' | sudo -S"
 
-tar -C "$root" -czf - compose.yaml .env secrets.env host scripts |
+tar -C "$root" -czf - compose.yaml .env secrets.env host scripts samba |
 	ssh "${ssh_opts[@]}" "$host" "rm -rf /tmp/arr-deploy && mkdir -p /tmp/arr-deploy && tar -xzf - -C /tmp/arr-deploy &&
 		$sudo_cmd sh -c 'mkdir -p $dest && cp -r /tmp/arr-deploy/. $dest/ &&
 		chmod 600 $dest/secrets.env && cd $dest && { [ \"${1:-}\" != setup ] || sh host/setup.sh; } &&

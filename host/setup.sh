@@ -4,6 +4,7 @@
 set -eu
 
 . ./.env
+. ./secrets.env
 
 # utente di servizio proprietario di dati e configurazioni
 if ! getent group arr >/dev/null; then addgroup -g "$PGID" arr; fi
@@ -20,6 +21,21 @@ for app in prowlarr qbittorrent unpackerr sonarr radarr lidarr bazarr recyclarr 
 	mkdir -p "$CONFIG/$app"
 done
 chown -R "$PUID:$PGID" "$CONFIG" "$DATA"
+
+# cartelle di rete (Samba): gruppi "nas" (tutti) e "nasadmin" (scrittura su Media)
+apk add -q samba
+for g in nas nasadmin; do getent group "$g" >/dev/null || addgroup "$g"; done
+if ! getent passwd "$ADMIN_USER" >/dev/null; then
+	adduser -D -H -s /sbin/nologin -G nas "$ADMIN_USER"
+fi
+addgroup "$ADMIN_USER" nasadmin 2>/dev/null || true
+mkdir -p /srv/share/condivisa
+chown "$PUID:$PGID" /srv/share/condivisa
+install -Dm644 samba/smb.conf /etc/samba/smb.conf
+testparm -s >/dev/null
+printf '%s\n%s\n' "$ADMIN_PASSWORD" "$ADMIN_PASSWORD" | smbpasswd -s -a "$ADMIN_USER" >/dev/null
+rc-update add samba default >/dev/null
+rc-service samba restart
 
 # firewall (nftables di Nura): porte web dalla rete di casa, torrent in ingresso.
 # Da Tailscale è già tutto aperto.

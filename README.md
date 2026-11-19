@@ -21,6 +21,13 @@ da poter spostare un domani su un Raspberry Pi o un mini PC.
 
 Deploy: `scripts/deploy.sh [setup|provision]` (vedi intestazione dello script).
 
+## Cartelle di rete (Samba, installato sull'host)
+- `\\192.168.1.17\Media` (o `smb://easy-server/Media`): libreria, sola lettura; scrittura solo
+  per il gruppo `nasadmin`.
+- `\\192.168.1.17\Condivisa`: cartella libera (`/srv/share/condivisa`).
+- Accesso con l'utente di `secrets.env`. I file creati appartengono all'utente `arr`.
+- Configurazione in `samba/smb.conf`; utenti e gruppi (`nas`, `nasadmin`) creati da `host/setup.sh`.
+
 ## Struttura del progetto
 - `compose.yaml`: tutti i servizi, rete dell'host (niente NAT di Docker).
 - `.env.example` → `.env`: percorsi, utente, fuso orario. È l'unico file da cambiare per un'altra macchina.
