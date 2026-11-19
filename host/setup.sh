@@ -17,7 +17,7 @@ for d in torrents/tv torrents/movies torrents/music media/tv media/movies media/
 	mkdir -p "$DATA/$d"
 done
 for app in prowlarr qbittorrent unpackerr sonarr radarr lidarr bazarr recyclarr \
-	jellyfin jellyseerr homepage; do
+	jellyfin seerr homepage; do
 	mkdir -p "$CONFIG/$app"
 done
 chown -R "$PUID:$PGID" "$CONFIG" "$DATA"

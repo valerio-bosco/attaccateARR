@@ -9,7 +9,7 @@ da poter spostare un domani su un Raspberry Pi o un mini PC.
 ## Accesso
 - Utente e password di amministrazione in `secrets.env` (sul PC, fuori da git; copiato sull'host
   con permessi 600). Valgono per Sonarr, Radarr, Lidarr, Prowlarr, Bazarr e qBittorrent.
-- Jellyfin e Jellyseerr hanno account propri (uno per persona): procedura iniziale dal browser.
+- Jellyfin e Seerr hanno account propri (uno per persona): procedura iniziale dal browser.
 
 ## Collegamenti (`scripts/provision.py`, rilanciabile)
 - qBittorrent: download in `/data/torrents/{tv,movies,music}` per categoria, pausa a ratio 2.
@@ -39,7 +39,7 @@ Deploy: `scripts/deploy.sh [setup|provision]` (vedi intestazione dello script).
 |----------|-------|------|
 | Homepage | 3001 | pagina iniziale con i link |
 | Jellyfin | 8096 | media server |
-| Jellyseerr | 5055 | richieste |
+| Seerr | 5055 | richieste (ex Jellyseerr/Overseerr) |
 | Sonarr | 8989 | serie |
 | Radarr | 7878 | film |
 | Lidarr | 8686 | musica |
@@ -75,9 +75,9 @@ Un insieme di programmi che automatizzano una libreria multimediale. Ognuno fa u
 | Bazarr | scarica i sottotitoli |
 | qBittorrent / SABnzbd | il programma che scarica davvero (torrent / Usenet) |
 | Jellyfin (o Plex) | il "Netflix di casa": guardi la libreria da TV, telefono, browser |
-| Jellyseerr | pagina dove chiedere un film o una serie, che poi gli *arr cercano |
+| Seerr (ex Jellyseerr) | pagina dove chiedere un film o una serie, che poi gli *arr cercano |
 
-Flusso tipico: chiedi un titolo (Jellyseerr) → Sonarr/Radarr lo cercano tramite Prowlarr →
+Flusso tipico: chiedi un titolo (Seerr) → Sonarr/Radarr lo cercano tramite Prowlarr →
 qBittorrent lo scarica → Sonarr/Radarr lo spostano e rinominano nella libreria → Jellyfin lo mostra.
 
 ## Come si installa di solito

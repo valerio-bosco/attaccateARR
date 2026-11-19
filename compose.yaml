@@ -92,14 +92,16 @@ services:
       - ${CONFIG}/jellyfin:/config
       - ${DATA}/media:/data/media:ro
 
-  jellyseerr:        # pagina per chiedere film e serie
+  seerr:             # pagina per chiedere film e serie (ex Jellyseerr/Overseerr, uniti nel 2026)
     <<: *common
-    image: ghcr.io/fallenbagel/jellyseerr:latest
+    image: ghcr.io/seerr-team/seerr:latest
+    init: true
+    user: ${PUID}:${PGID}
     environment:
       TZ: ${TZ}
       PORT: "5055"
     volumes:
-      - ${CONFIG}/jellyseerr:/app/config
+      - ${CONFIG}/seerr:/app/config
 
   # --- pagina iniziale ------------------------------------------------------
   homepage:          # dashboard web con i link a tutti i servizi

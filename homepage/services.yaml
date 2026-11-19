@@ -8,12 +8,12 @@
         description: Film, serie e musica
         server: local
         container: attaccatearr-jellyfin-1
-    - Jellyseerr:
+    - Seerr:
         icon: jellyseerr.svg
         href: http://easy-server:5055
         description: Chiedi un film o una serie
         server: local
-        container: attaccatearr-jellyseerr-1
+        container: attaccatearr-seerr-1
 
 - Libreria:
     - Sonarr:
