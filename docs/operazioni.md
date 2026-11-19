@@ -42,6 +42,43 @@ scripts/deploy.sh provision     # + ricollega i programmi (sicuro da rilanciare)
 - Sul server: `cd /opt/attaccateARR && sudo docker compose ps` (tutti `running`).
 - Log di un programma: `sudo docker compose logs --tail 50 sonarr`.
 
+## Spegnere e riaccendere il server
+
+### Spegnere
+Il modo corretto è da terminale (chiude i programmi e salva i database):
+```sh
+ssh -t easy@easy-server sudo poweroff
+```
+- Il **tasto di accensione** del telefono è usato dalla dashboard sullo schermo e non spegne il sistema.
+- Tenerlo premuto ~10 secondi spegne di colpo, come staccare la corrente: da usare solo se il
+  server non risponde più (piccolo rischio di rovinare i database dei programmi).
+
+### Cosa succede mentre è spento
+| Cosa | Effetto |
+|------|---------|
+| **DNS (AdGuard)** | i dispositivi con Tailscale acceso usano il server come DNS: se è l'unico nameserver configurato in Tailscale, **perdono Internet** (i nomi dei siti non si risolvono). Soluzioni: un nameserver di riserva in Tailscale (es. `1.1.1.1`), oppure `sudo tailscale down` sul dispositivo finché il server è spento |
+| Jellyfin, Seerr, cartelle di rete, Homepage | non raggiungibili |
+| Download | in pausa; ripartono da soli alla riaccensione |
+| Accesso da fuori (Tailscale) | il server risulta offline |
+
+### Riaccendere
+- Premere il **tasto di accensione** finché compare il logo.
+- Attaccare il telefono spento alla corrente **non** basta: mostra l'animazione di ricarica e non
+  avvia il sistema. Quindi dopo un blackout lungo che scarica la batteria va riacceso a mano.
+
+### Cosa riparte da solo
+Wi-Fi (stesso IP `192.168.1.17`, MAC fisso), modem e firmware Wi-Fi, firewall, SSH, Tailscale,
+AdGuard Home, Samba, la dashboard sullo schermo, Docker e tutti i container
+(`restart: unless-stopped`).
+
+Serve qualche minuto: i programmi .NET (Sonarr, Radarr, Lidarr, Prowlarr) e Jellyfin impiegano
+1-2 minuti a partire sul telefono.
+
+### Controllo dopo la riaccensione
+1. Homepage (`http://easy-server:3001`): tutti i pallini verdi.
+2. Se qualcosa resta rosso: `ssh easy@easy-server` e poi
+   `cd /opt/attaccateARR && sudo docker compose ps` / `sudo docker compose up -d`.
+
 ## Aggiornamenti
 Gli aggiornamenti **non** sono automatici, per scelta: un programma aggiornato da solo può
 rompere il collegamento con gli altri. Piano (in costruzione):
