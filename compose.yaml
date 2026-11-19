@@ -77,7 +77,7 @@ services:
 
   recyclarr:         # applica i profili di qualità consigliati (TRaSH Guides) a Sonarr/Radarr
     <<: *common
-    image: ghcr.io/recyclarr/recyclarr:latest
+    image: ghcr.io/recyclarr/recyclarr:8   # non pubblica "latest"
     user: ${PUID}:${PGID}
     environment:
       TZ: ${TZ}
