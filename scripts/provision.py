@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Wire the *arr stack together through the apps' own APIs.
+
+Runs on the host, as root, from the project directory (/opt/attaccateARR).
+Idempotent: what is already configured is left alone.
+
+  - admin login (forms) on Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr
+  - qBittorrent: download folders and categories
+  - Sonarr/Radarr/Lidarr: library root folder + qBittorrent as download client
+  - Prowlarr: FlareSolverr proxy, Sonarr/Radarr/Lidarr as synced apps
+  - Bazarr: Sonarr/Radarr connections
+  - Unpackerr, Recyclarr: config files with the API keys
+
+Secrets come from secrets.env (ADMIN_USER, ADMIN_PASSWORD).
+"""
+
+import hashlib
+import http.cookiejar
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)) + "/..")
+
+ENV = {}
+for name in (".env", "secrets.env"):
+    with open(name) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                ENV[k] = v
+
+CONFIG = ENV["CONFIG"]
+USER, PASSWORD = ENV["ADMIN_USER"], ENV["ADMIN_PASSWORD"]
+QBIT = "http://localhost:8080"
+
+ARRS = {
+    # name: (port, api version, category field, category, root folder)
+    "sonarr": (8989, "v3", "tvCategory", "tv", "/data/media/tv"),
+    "radarr": (7878, "v3", "movieCategory", "movies", "/data/media/movies"),
+    "lidarr": (8686, "v1", "musicCategory", "music", "/data/media/music"),
+}
+
+
+def log(msg):
+    print(f"[provision] {msg}", flush=True)
+
+
+def api_key(app):
+    with open(f"{CONFIG}/{app}/config.xml") as f:
+        return re.search(r"<ApiKey>(.*?)</ApiKey>", f.read()).group(1)
+
+
+class Arr:
+    """Minimal client for the Servarr API (Sonarr, Radarr, Lidarr, Prowlarr)."""
+
+    def __init__(self, name, port, version):
+        self.name = name
+        self.base = f"http://localhost:{port}/api/{version}"
+        self.key = api_key(name)
+
+    def call(self, method, path, body=None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(self.base + path, data=data, method=method,
+                                     headers={"X-Api-Key": self.key,
+                                              "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                raw = r.read()
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"{self.name} {method} {path}: {e.code} {e.read()[:300]!r}")
+        return json.loads(raw) if raw else None
+
+    def wait(self):
+        for _ in range(60):
+            try:
+                self.call("GET", "/system/status")
+                return
+            except (OSError, RuntimeError):
+                time.sleep(5)
+        raise RuntimeError(f"{self.name} non risponde")
+
+    def set_login(self):
+        host = self.call("GET", "/config/host")
+        if host.get("authenticationMethod") == "forms" and host.get("username") == USER:
+            return
+        host.update(authenticationMethod="forms", authenticationRequired="enabled",
+                    username=USER, password=PASSWORD, passwordConfirmation=PASSWORD)
+        self.call("PUT", f"/config/host/{host['id']}", host)
+        log(f"{self.name}: accesso con utente {USER}")
+
+    def from_schema(self, kind, implementation, values, **extra):
+        """Build a resource from the app's schema, filling fields by name."""
+        schema = next(s for s in self.call("GET", f"/{kind}/schema")
+                      if s["implementation"] == implementation)
+        names = {f["name"] for f in schema["fields"]}
+        missing = set(values) - names
+        if missing:
+            raise RuntimeError(f"{self.name} {kind}: campi sconosciuti {missing}; disponibili {sorted(names)}")
+        for f in schema["fields"]:
+            if f["name"] in values:
+                f["value"] = values[f["name"]]
+        schema.update(extra)
+        return schema
+
+
+def qbit_session():
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    opener.addheaders = [("Referer", QBIT)]
+
+    def login(user, password):
+        body = urllib.parse.urlencode({"username": user, "password": password}).encode()
+        try:
+            with opener.open(QBIT + "/api/v2/auth/login", body, timeout=30) as r:
+                # qBittorrent 5 answers 204 with no body, older versions 200 "Ok."
+                return r.status == 204 or r.read() == b"Ok."
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):    # wrong password (403: too many attempts)
+                return False
+            raise
+
+    if login(USER, PASSWORD):
+        return opener, False
+    logs = subprocess.run(["docker", "compose", "logs", "qbittorrent"],
+                          capture_output=True, text=True).stdout
+    temp = re.findall(r"temporary password is provided for this session: (\S+)", logs)
+    if not temp or not login("admin", temp[-1]):
+        raise RuntimeError("qBittorrent: impossibile entrare (né admin né password temporanea)")
+    return opener, True
+
+
+def qbit_post(opener, path, fields):
+    body = urllib.parse.urlencode(fields).encode()
+    with opener.open(QBIT + "/api/v2" + path, body, timeout=30) as r:
+        return r.read()
+
+
+def setup_qbittorrent():
+    opener, first = qbit_session()
+    prefs = {
+        "save_path": "/data/torrents",
+        "temp_path_enabled": False,
+        "auto_tmm_enabled": True,             # category decides the folder
+        "web_ui_username": USER,
+        "web_ui_password": PASSWORD,
+        "bypass_local_auth": False,
+        "max_ratio_enabled": True,            # don't seed forever on a phone
+        "max_ratio": 2,
+        "max_ratio_act": 0,                   # pause
+    }
+    qbit_post(opener, "/app/setPreferences", {"json": json.dumps(prefs)})
+    with opener.open(QBIT + "/api/v2/torrents/categories", timeout=30) as r:
+        existing = json.loads(r.read())
+    for cat in ("tv", "movies", "music"):
+        if cat not in existing:
+            qbit_post(opener, "/torrents/createCategory",
+                      {"category": cat, "savePath": f"/data/torrents/{cat}"})
+    log("qBittorrent: cartelle, categorie e accesso" + (" (primo accesso)" if first else ""))
+
+
+def setup_arr(name):
+    port, ver, cat_field, cat, root = ARRS[name]
+    a = Arr(name, port, ver)
+    a.wait()
+    a.set_login()
+
+    if not any(r["path"].rstrip("/") == root for r in a.call("GET", "/rootfolder")):
+        body = {"path": root}
+        if name == "lidarr":
+            body.update(name="Musica",
+                        defaultQualityProfileId=a.call("GET", "/qualityprofile")[0]["id"],
+                        defaultMetadataProfileId=a.call("GET", "/metadataprofile")[0]["id"])
+        a.call("POST", "/rootfolder", body)
+        log(f"{name}: libreria in {root}")
+
+    if not any(c["implementation"] == "QBittorrent" for c in a.call("GET", "/downloadclient")):
+        dc = a.from_schema("downloadclient", "QBittorrent",
+                           {"host": "localhost", "port": 8080, "username": USER,
+                            "password": PASSWORD, cat_field: cat},
+                           name="qBittorrent", enable=True, priority=1)
+        a.call("POST", "/downloadclient", dc)
+        log(f"{name}: qBittorrent come client di download (categoria {cat})")
+    return a
+
+
+def setup_prowlarr(arrs):
+    p = Arr("prowlarr", 9696, "v1")
+    p.wait()
+    p.set_login()
+
+    tags = {t["label"]: t["id"] for t in p.call("GET", "/tag")}
+    if "flaresolverr" not in tags:
+        tags["flaresolverr"] = p.call("POST", "/tag", {"label": "flaresolverr"})["id"]
+    if not any(x["implementation"] == "FlareSolverr" for x in p.call("GET", "/indexerProxy")):
+        proxy = p.from_schema("indexerProxy", "FlareSolverr",
+                              {"host": "http://localhost:8191/"},
+                              name="FlareSolverr", tags=[tags["flaresolverr"]])
+        p.call("POST", "/indexerProxy", proxy)
+        log("prowlarr: FlareSolverr per gli indexer con tag 'flaresolverr'")
+
+    have = {x["implementation"] for x in p.call("GET", "/applications")}
+    for name, a in arrs.items():
+        impl = name.capitalize()
+        if impl in have:
+            continue
+        port = ARRS[name][0]
+        app = p.from_schema("applications", impl,
+                            {"prowlarrUrl": "http://localhost:9696",
+                             "baseUrl": f"http://localhost:{port}", "apiKey": a.key},
+                            name=impl, syncLevel="fullSync")
+        p.call("POST", "/applications", app)
+        log(f"prowlarr: sincronizza gli indexer con {impl}")
+
+
+def setup_bazarr(arrs):
+    path = f"{CONFIG}/bazarr/config/config.yaml"
+    with open(path) as f:
+        text = original = f.read()
+
+    def set_key(section, key, value):
+        """Set `key: value` inside a top-level `section:` of Bazarr's YAML."""
+        nonlocal text
+        pattern = rf"(^{section}:\n(?:[ ]+.*\n)*?[ ]+{key}:)[^\n]*"
+        new, n = re.subn(pattern, lambda m: f"{m.group(1)} {value}", text, count=1, flags=re.M)
+        if not n:
+            raise RuntimeError(f"bazarr: chiave {section}.{key} non trovata")
+        text = new
+
+    for app in ("sonarr", "radarr"):
+        set_key(app, "apikey", arrs[app].key)
+        set_key(app, "ip", "localhost")
+        set_key(app, "port", str(ARRS[app][0]))
+        set_key("general", f"use_{app}", "true")
+    set_key("auth", "type", "form")
+    set_key("auth", "username", USER)
+    set_key("auth", "password", hashlib.md5(PASSWORD.encode()).hexdigest())
+
+    if text == original:
+        return
+    with open(path, "w") as f:
+        f.write(text)
+    subprocess.run(["docker", "compose", "restart", "bazarr"], check=True,
+                   capture_output=True)
+    log("bazarr: collegato a Sonarr e Radarr, accesso con utente")
+
+
+def write_if_changed(path, content):
+    try:
+        with open(path) as f:
+            if f.read() == content:
+                return False
+    except OSError:
+        pass
+    with open(path, "w") as f:
+        f.write(content)
+    os.chown(path, int(ENV["PUID"]), int(ENV["PGID"]))
+    return True
+
+
+def setup_unpackerr(arrs):
+    # Unpackerr adds its own settings to the file, so only check our part is there
+    path = f"{CONFIG}/unpackerr/unpackerr.conf"
+    try:
+        with open(path) as f:
+            current = f.read()
+        if all(a.key in current for a in arrs.values()):
+            return
+    except OSError:
+        pass
+    conf = "".join(f'[[{n}]]\n  url = "http://localhost:{ARRS[n][0]}"\n  api_key = "{a.key}"\n'
+                   f'  paths = ["/data/torrents"]\n\n' for n, a in arrs.items())
+    if write_if_changed(f"{CONFIG}/unpackerr/unpackerr.conf", conf):
+        subprocess.run(["docker", "compose", "restart", "unpackerr"], check=True,
+                       capture_output=True)
+        log("unpackerr: controlla i download di Sonarr, Radarr e Lidarr")
+
+
+def setup_recyclarr(arrs):
+    conf = f"""# Profili di qualità consigliati (TRaSH Guides), sincronizzati ogni giorno.
+sonarr:
+  serie:
+    base_url: http://localhost:8989
+    api_key: {arrs['sonarr'].key}
+    quality_definition:
+      type: series
+
+radarr:
+  film:
+    base_url: http://localhost:7878
+    api_key: {arrs['radarr'].key}
+    quality_definition:
+      type: movie
+"""
+    if write_if_changed(f"{CONFIG}/recyclarr/recyclarr.yml", conf):
+        log("recyclarr: dimensioni di qualità di serie e film")
+
+
+def main():
+    setup_qbittorrent()
+    arrs = {name: setup_arr(name) for name in ARRS}
+    setup_prowlarr(arrs)
+    setup_bazarr(arrs)
+    setup_unpackerr(arrs)
+    setup_recyclarr(arrs)
+    log("fatto")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except RuntimeError as e:
+        log(f"ERRORE: {e}")
+        sys.exit(1)

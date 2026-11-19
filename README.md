@@ -4,7 +4,22 @@ Suite *arr (NAS multimediale) da installare su **easy-server** (il Redmi Note 8 
 vedi `~/Projects/easy-server`), con una configurazione Docker Compose riproducibile,
 da poter spostare un domani su un Raspberry Pi o un mini PC.
 
-## Stato: installazione (19 nov 2026)
+## Stato: suite collegata (19 nov 2026)
+
+## Accesso
+- Utente e password di amministrazione in `secrets.env` (sul PC, fuori da git; copiato sull'host
+  con permessi 600). Valgono per Sonarr, Radarr, Lidarr, Prowlarr, Bazarr e qBittorrent.
+- Jellyfin e Jellyseerr hanno account propri (uno per persona): procedura iniziale dal browser.
+
+## Collegamenti (`scripts/provision.py`, rilanciabile)
+- qBittorrent: download in `/data/torrents/{tv,movies,music}` per categoria, pausa a ratio 2.
+- Sonarr/Radarr/Lidarr: libreria in `/data/media/{tv,movies,music}`, qBittorrent come client.
+- Prowlarr: indexer sincronizzati su Sonarr/Radarr/Lidarr; FlareSolverr per gli indexer con tag `flaresolverr`.
+- Bazarr: collegato a Sonarr e Radarr. Unpackerr: controlla i download dei tre *arr.
+- Recyclarr: dimensioni di qualità (TRaSH Guides) per serie e film, sincronizzate ogni giorno.
+- Da fare a mano: scegliere gli indexer in Prowlarr, profili lingua in Bazarr.
+
+Deploy: `scripts/deploy.sh [setup|provision]` (vedi intestazione dello script).
 
 ## Struttura del progetto
 - `compose.yaml`: tutti i servizi, rete dell'host (niente NAT di Docker).
