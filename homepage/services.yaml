@@ -8,12 +8,23 @@
         description: Film, serie e musica
         server: local
         container: attaccatearr-jellyfin-1
+        widget:
+          type: jellyfin
+          version: 2   # nuova autenticazione (Jellyfin 10.11 rifiuta X-Emby-Token)
+          url: http://localhost:8096
+          key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
+          enableBlocks: true
+          enableNowPlaying: true
     - Seerr:
         icon: jellyseerr.svg
         href: http://easy-server:5055
         description: Chiedi un film o una serie
         server: local
         container: attaccatearr-seerr-1
+        widget:
+          type: jellyseerr
+          url: http://localhost:5055
+          key: "{{HOMEPAGE_VAR_SEERR_KEY}}"
 
 - Libreria:
     - Sonarr:

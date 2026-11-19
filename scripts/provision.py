@@ -19,9 +19,12 @@ import http.cookiejar
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import time
+import uuid
+from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -321,6 +324,8 @@ def setup_homepage(arrs):
         "HOMEPAGE_VAR_LIDARR_KEY": arrs["lidarr"].key,
         "HOMEPAGE_VAR_PROWLARR_KEY": api_key("prowlarr"),
         "HOMEPAGE_VAR_BAZARR_KEY": bazarr_key(),
+        "HOMEPAGE_VAR_JELLYFIN_KEY": jellyfin_key(),
+        "HOMEPAGE_VAR_SEERR_KEY": seerr_key(),
         "HOMEPAGE_VAR_ADMIN_USER": USER,
         "HOMEPAGE_VAR_ADMIN_PASSWORD": PASSWORD,
     }
@@ -335,13 +340,130 @@ def setup_homepage(arrs):
         log("homepage: pagina iniziale con widget dei servizi")
 
 
+def setup_jellyfin_network():
+    """Tell Jellyfin which subnets are local, so setup works from LAN and Tailscale."""
+    path = f"{CONFIG}/jellyfin/network.xml"
+    try:
+        with open(path) as f:
+            text = original = f.read()
+    except OSError:
+        return  # Jellyfin not started yet
+    subnets = [x for x in ENV.get("LOCAL_SUBNETS", "").split(",") if x]
+    block = "  <LocalNetworkSubnets>\n" + "".join(
+        f"    <string>{x}</string>\n" for x in subnets) + "  </LocalNetworkSubnets>\n"
+    text = re.sub(r"  <LocalNetworkSubnets>.*?</LocalNetworkSubnets>\n|  <LocalNetworkSubnets />\n",
+                  "", text, flags=re.S)
+    text = text.replace("</NetworkConfiguration>", block + "</NetworkConfiguration>")
+    changed = text != original
+    if changed:
+        with open(path, "w") as f:
+            f.write(text)
+        log(f"jellyfin: reti locali {', '.join(subnets)}")
+
+    # default metadata language for every library: Italian
+    path = f"{CONFIG}/jellyfin/system.xml"
+    with open(path) as f:
+        text = original = f.read()
+    for tag, value in (("PreferredMetadataLanguage", "it"), ("MetadataCountryCode", "IT")):
+        text = re.sub(rf"<{tag}>[^<]*</{tag}>", f"<{tag}>{value}</{tag}>", text)
+    if text != original:
+        with open(path, "w") as f:
+            f.write(text)
+        log("jellyfin: metadati in italiano")
+        changed = True
+    if changed:
+        subprocess.run(["docker", "compose", "restart", "jellyfin"], check=True, capture_output=True)
+
+
+def jellyfin_key(name="Homepage"):
+    """API key for Homepage, created in Jellyfin's database if missing."""
+    db = f"{CONFIG}/jellyfin/data/data/jellyfin.db"
+    if not os.path.exists(db):
+        return ""
+    with sqlite3.connect(db) as c:
+        row = c.execute("SELECT AccessToken FROM ApiKeys WHERE Name = ?", (name,)).fetchone()
+    if row:
+        return row[0]
+    token = uuid.uuid4().hex
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f") + "0"
+    # write with Jellyfin stopped, so its database is not in use
+    subprocess.run(["docker", "compose", "stop", "jellyfin"], check=True, capture_output=True)
+    try:
+        with sqlite3.connect(db) as c:
+            c.execute("INSERT INTO ApiKeys (DateCreated, DateLastActivity, Name, AccessToken) "
+                      "VALUES (?, ?, ?, ?)", (now, now, name, token))
+    finally:
+        subprocess.run(["docker", "compose", "start", "jellyfin"], check=True, capture_output=True)
+    log(f"jellyfin: chiave API '{name}'")
+    return token
+
+
+def seerr_key():
+    try:
+        with open(f"{CONFIG}/seerr/settings.json") as f:
+            return json.load(f)["main"]["apiKey"]
+    except (OSError, KeyError, ValueError):
+        return ""
+
+
+def seerr_call(method, path, body=None):
+    req = urllib.request.Request(
+        f"http://localhost:5055/api/v1{path}", method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"X-Api-Key": seerr_key(), "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = r.read()
+    return json.loads(raw) if raw else None
+
+
+def pick_profile(arr, prefer):
+    profiles = arr.call("GET", "/qualityprofile")
+    for want in prefer:
+        for p in profiles:
+            if p["name"] == want:
+                return p
+    return profiles[0]
+
+
+def setup_seerr(arrs):
+    """Send Seerr requests to Radarr (films) and Sonarr (series)."""
+    if not seerr_key():
+        log("seerr: non ancora configurato dal browser, salto")
+        return
+    common = {"hostname": "localhost", "useSsl": False, "baseUrl": "", "is4k": False,
+              "isDefault": True, "syncEnabled": True, "preventSearch": False, "tags": []}
+    if not seerr_call("GET", "/settings/radarr"):
+        r = arrs["radarr"]
+        prof = pick_profile(r, ["HD-1080p", "HD - 720p/1080p", "Any"])
+        seerr_call("POST", "/settings/radarr", dict(
+            common, name="Radarr", port=7878, apiKey=r.key,
+            activeProfileId=prof["id"], activeProfileName=prof["name"],
+            activeDirectory=ARRS["radarr"][4], minimumAvailability="released",
+            externalUrl="http://easy-server:7878"))
+        log(f"seerr: film → Radarr (profilo {prof['name']})")
+    if not seerr_call("GET", "/settings/sonarr"):
+        so = arrs["sonarr"]
+        prof = pick_profile(so, ["HD-1080p", "HD - 720p/1080p", "Any"])
+        seerr_call("POST", "/settings/sonarr", dict(
+            common, name="Sonarr", port=8989, apiKey=so.key,
+            activeProfileId=prof["id"], activeProfileName=prof["name"],
+            activeDirectory=ARRS["sonarr"][4],
+            activeAnimeProfileId=prof["id"], activeAnimeProfileName=prof["name"],
+            activeAnimeDirectory=ARRS["sonarr"][4],
+            seriesType="standard", animeSeriesType="anime", enableSeasonFolders=True,
+            animeTags=[], externalUrl="http://easy-server:8989"))
+        log(f"seerr: serie → Sonarr (profilo {prof['name']})")
+
+
 def main():
+    setup_jellyfin_network()
     setup_qbittorrent()
     arrs = {name: setup_arr(name) for name in ARRS}
     setup_prowlarr(arrs)
     setup_bazarr(arrs)
     setup_unpackerr(arrs)
     setup_recyclarr(arrs)
+    setup_seerr(arrs)
     setup_homepage(arrs)
     log("fatto")
 
