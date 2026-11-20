@@ -492,6 +492,32 @@ def setup_jellyfin_notify(arrs):
         log(f"{name}: aggiorna la libreria di Jellyfin dopo ogni import")
 
 
+def setup_jellyfin_libraries():
+    """No trickplay/chapter images: ffmpeg would keep the phone's CPU busy for hours."""
+    token = jellyfin_key("Homepage")
+    if not token:
+        return
+    wait_jellyfin()
+    hdr = {"Authorization": f'MediaBrowser Token="{token}"', "Content-Type": "application/json"}
+
+    def jf(method, path, body=None):
+        req = urllib.request.Request("http://localhost:8096" + path, method=method, headers=hdr,
+                                     data=None if body is None else json.dumps(body).encode())
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+        return json.loads(raw) if raw else None
+
+    off = {"EnableTrickplayImageExtraction": False, "ExtractTrickplayImagesDuringLibraryScan": False,
+           "EnableChapterImageExtraction": False, "ExtractChapterImagesDuringLibraryScan": False}
+    for lib in jf("GET", "/Library/VirtualFolders"):
+        opts = lib.get("LibraryOptions") or {}
+        if all(opts.get(k) is False for k in off):
+            continue
+        opts.update(off)
+        jf("POST", "/Library/VirtualFolders/LibraryOptions", {"Id": lib["ItemId"], "LibraryOptions": opts})
+        log(f"jellyfin: niente anteprime trickplay/capitoli in '{lib['Name']}'")
+
+
 def main():
     setup_jellyfin_network()
     setup_qbittorrent()
@@ -502,6 +528,7 @@ def main():
     setup_recyclarr(arrs)
     setup_seerr(arrs)
     setup_jellyfin_notify(arrs)
+    setup_jellyfin_libraries()
     setup_homepage(arrs)
     log("fatto")
 
