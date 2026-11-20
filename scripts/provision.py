@@ -394,8 +394,22 @@ def jellyfin_key(name="Homepage"):
                       "VALUES (?, ?, ?, ?)", (now, now, name, token))
     finally:
         subprocess.run(["docker", "compose", "start", "jellyfin"], check=True, capture_output=True)
+    wait_jellyfin()
     log(f"jellyfin: chiave API '{name}'")
     return token
+
+
+def wait_jellyfin():
+    """Jellyfin takes a couple of minutes to start on the phone."""
+    for _ in range(60):
+        try:
+            with urllib.request.urlopen("http://localhost:8096/health", timeout=5) as r:
+                if r.read() == b"Healthy":
+                    return
+        except OSError:
+            pass
+        time.sleep(5)
+    raise RuntimeError("jellyfin non riparte")
 
 
 def seerr_key():
@@ -455,6 +469,29 @@ def setup_seerr(arrs):
         log(f"seerr: serie → Sonarr (profilo {prof['name']})")
 
 
+def setup_jellyfin_notify(arrs):
+    """Sonarr/Radarr/Lidarr tell Jellyfin to rescan when they import a file."""
+    key = jellyfin_key("Servarr")
+    if not key:
+        return
+    wait_jellyfin()
+    for name, a in arrs.items():
+        if any(n["implementation"] == "MediaBrowser" for n in a.call("GET", "/notification")):
+            continue
+        n = a.from_schema("notification", "MediaBrowser",
+                          {"host": "localhost", "port": 8096, "useSsl": False,
+                           "apiKey": key, "notify": False, "updateLibrary": True},
+                          name="Jellyfin", onDownload=True, onUpgrade=True, onRename=True,
+                          onSeriesDelete=True, onEpisodeFileDelete=True,
+                          onMovieDelete=True, onMovieFileDelete=True,
+                          onTrackRetag=True, onReleaseImport=True)
+        allowed = {k for k in n if not k.startswith("on")} | {
+            k for k in n if k.startswith("on") and n.get("supports" + k[0].upper() + k[1:], True)}
+        n = {k: v for k, v in n.items() if k in allowed}
+        a.call("POST", "/notification", n)
+        log(f"{name}: aggiorna la libreria di Jellyfin dopo ogni import")
+
+
 def main():
     setup_jellyfin_network()
     setup_qbittorrent()
@@ -464,6 +501,7 @@ def main():
     setup_unpackerr(arrs)
     setup_recyclarr(arrs)
     setup_seerr(arrs)
+    setup_jellyfin_notify(arrs)
     setup_homepage(arrs)
     log("fatto")
 

@@ -49,7 +49,8 @@ Jellyfin `network.xml` LocalNetworkSubnets (LAN + Tailscale; the first-run wizar
 categories, admin login (first run uses the temp password from `docker compose logs`) →
 Sonarr/Radarr/Lidarr login, root folder, download client (fields filled from the API schema) →
 Prowlarr tag/proxy/apps → Bazarr `config.yaml` (only if changed) → Unpackerr → Recyclarr →
-Seerr Radarr/Sonarr (only if Seerr was set up in the browser) → Homepage files + `homepage-keys.env`
+Seerr Radarr/Sonarr (only if Seerr was set up in the browser) → Sonarr/Radarr/Lidarr "MediaBrowser"
+notification to Jellyfin (key `Servarr`, updateLibrary on import; waits for Jellyfin `/health`) → Homepage files + `homepage-keys.env`
 (600) incl. a Jellyfin API key `Homepage` inserted into `jellyfin.db` with Jellyfin **stopped**.
 
 ## Hard-won quirks
@@ -61,6 +62,10 @@ Seerr Radarr/Sonarr (only if Seerr was set up in the browser) → Homepage files
 - Servarr API v3 (Sonarr/Radarr), v1 (Lidarr/Prowlarr); keys in `<app>/config.xml`.
 - Host networking chosen because Nura's nftables reload would wipe Docker's iptables rules.
 - `jellyseerr` config dir left in `/srv/arr/config/jellyseerr` (deletion was blocked; harmless).
+
+## Verified end-to-end (2026-11-20)
+Seerr request (Foundation S01) → Sonarr → qBittorrent → import with hardlinks (18.8 GB, no double space)
+→ Jellyfin (needed a rescan; now automatic via the notification). Indexers added by user: LimeTorrents, The Pirate Bay.
 
 ## Verification
 - Ports: `for p in 3001 5055 6767 7878 8080 8096 8686 8989 9696; do curl -s -o /dev/null -w "%{http_code}" http://192.168.1.17:$p/; done` (200/302/307 ok; .NET apps need ~1–2 min after start).

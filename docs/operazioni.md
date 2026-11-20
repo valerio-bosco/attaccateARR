@@ -91,7 +91,7 @@ rompere il collegamento con gli altri. Piano (in costruzione):
 |---------|-----------------|-----------|
 | Pagina che non si apre subito dopo un riavvio | i programmi .NET impiegano ~1 minuto a partire | aspettare |
 | Pallino rosso in Homepage | container fermo | `sudo docker compose up -d <nome>` |
-| Un film scaricato non compare in Jellyfin | Radarr non l'ha ancora importato, o Jellyfin non ha riscansionato | Radarr → Attività; Jellyfin → Scansiona libreria |
+| Un film scaricato non compare in Jellyfin | download non finito o non ancora importato (Sonarr/Radarr avvisano Jellyfin da soli dopo l'import) | Radarr/Sonarr → Attività; Jellyfin → Dashboard → Librerie → Scansiona |
 | Video che va a scatti | il dispositivo chiede una conversione | usare un'app/dispositivo che riproduce il formato (direct play) |
 | Spazio finito | 43 GB interni | cancellare da Radarr/Sonarr ("elimina anche i file") o aggiungere una microSD |
 
