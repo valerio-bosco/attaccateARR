@@ -158,6 +158,7 @@ def setup_qbittorrent():
         "max_ratio_enabled": True,            # don't seed forever on a phone
         "max_ratio": 2,
         "max_ratio_act": 0,                   # pause
+        "up_limit": int(ENV.get("QBIT_UP_LIMIT_KIB", "0")) * 1024,
     }
     qbit_post(opener, "/app/setPreferences", {"json": json.dumps(prefs)})
     with opener.open(QBIT + "/api/v2/torrents/categories", timeout=30) as r:
