@@ -40,8 +40,8 @@
 8. Radarr avvisa **Jellyfin** ("aggiorna la libreria"): il film compare in pochi secondi, con
    locandina e trama. Lo guardi da TV/telefono/browser. (Senza questo avviso Jellyfin se ne
    accorgerebbe solo alla scansione periodica, dopo ore.)
-9. qBittorrent continua a condividere il file fino a un rapporto di 2 (ha restituito il doppio
-   di quanto scaricato), poi si mette in pausa.
+9. qBittorrent smette subito di condividere il file (impostazione `QBIT_MAX_RATIO=0`): il Wi-Fi in
+   uscita del telefono resta libero per lo streaming.
 
 ## Cartelle
 ```

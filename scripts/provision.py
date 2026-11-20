@@ -155,8 +155,8 @@ def setup_qbittorrent():
         "web_ui_username": USER,
         "web_ui_password": PASSWORD,
         "bypass_local_auth": False,
-        "max_ratio_enabled": True,            # don't seed forever on a phone
-        "max_ratio": 2,
+        "max_ratio_enabled": True,            # stop seeding (0 = right after download)
+        "max_ratio": float(ENV.get("QBIT_MAX_RATIO", "0")),
         "max_ratio_act": 0,                   # pause
         "up_limit": int(ENV.get("QBIT_UP_LIMIT_KIB", "0")) * 1024,
     }

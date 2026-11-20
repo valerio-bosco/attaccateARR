@@ -14,7 +14,7 @@ da poter spostare un domani su un Raspberry Pi o un mini PC.
 - Jellyfin e Seerr hanno account propri (uno per persona): procedura iniziale dal browser.
 
 ## Collegamenti (`scripts/provision.py`, rilanciabile)
-- qBittorrent: download in `/data/torrents/{tv,movies,music}` per categoria, pausa a ratio 2.
+- qBittorrent: download in `/data/torrents/{tv,movies,music}` per categoria; niente condivisione dopo il download (`QBIT_MAX_RATIO=0`).
 - Sonarr/Radarr/Lidarr: libreria in `/data/media/{tv,movies,music}`, qBittorrent come client.
 - Prowlarr: indexer sincronizzati su Sonarr/Radarr/Lidarr; FlareSolverr per gli indexer con tag `flaresolverr`.
 - Bazarr: collegato a Sonarr e Radarr. Unpackerr: controlla i download dei tre *arr.

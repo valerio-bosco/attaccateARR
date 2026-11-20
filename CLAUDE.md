@@ -37,7 +37,7 @@ On the host: `cd /opt/attaccateARR && sudo docker compose ps|logs <svc>|up -d`.
 | Bazarr | 6767 | linuxserver | linked to Sonarr/Radarr; language profiles still to set (user) |
 | Prowlarr | 9696 | linuxserver | apps Sonarr/Radarr/Lidarr fullSync; FlareSolverr proxy on tag `flaresolverr`; **indexers: user must add** |
 | FlareSolverr | 8191 | ghcr.io/flaresolverr/flaresolverr | HOST=127.0.0.1 |
-| qBittorrent | 8080 / 6881 | linuxserver | categories tv/movies/music → `/data/torrents/<cat>`; ratio 2 then pause; upload limit `QBIT_UP_LIMIT_KIB` (250) — phone Wi-Fi TX is only ~17 Mbit/s |
+| qBittorrent | 8080 / 6881 | linuxserver | categories tv/movies/music → `/data/torrents/<cat>`; seeding off (`QBIT_MAX_RATIO`=0, pause on completion); upload limit `QBIT_UP_LIMIT_KIB` (250) — phone Wi-Fi TX is only ~17 Mbit/s |
 | Unpackerr | (5656 web) | ghcr.io/unpackerr/unpackerr | conf `unpackerr.conf`; it adds its own settings to the file |
 | Recyclarr | — | ghcr.io/recyclarr/recyclarr:**8** | no `latest` tag; quality definitions only |
 

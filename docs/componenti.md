@@ -70,7 +70,8 @@ archiviano. Docs comuni: <https://wiki.servarr.com/>
 
 ### qBittorrent — porta 8080 (web), 6881 (torrent)
 - **Cosa fa:** scarica. Le categorie `tv`, `movies`, `music` decidono la cartella
-  (`/data/torrents/<categoria>`). Dopo un rapporto di condivisione di 2 si mette in pausa.
+  (`/data/torrents/<categoria>`). Finito il download smette subito di condividere (`QBIT_MAX_RATIO=0`
+  in `.env`; il Wi-Fi in uscita del telefono serve allo streaming, e condividere = distribuire).
 - **Alternative:** Transmission, Deluge; SABnzbd se si usa Usenet invece dei torrent.
 - **Docs:** <https://github.com/qbittorrent/qBittorrent/wiki>
 
