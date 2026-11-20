@@ -13,6 +13,9 @@ di [LinuxServer.io](https://docs.linuxserver.io/): un gruppo che mantiene immagi
 - **Perché:** completamente libero e gratuito, nessun account esterno.
 - **Alternative:** Plex (più rifinito, ma account online e funzioni a pagamento), Emby.
 - **Config:** `/srv/arr/config/jellyfin`. Vede la libreria in sola lettura (`/data/media`).
+- **Aggiornamento della libreria:** Sonarr, Radarr e Lidarr lo avvisano dopo ogni import
+  (collegamento "Emby / Jellyfin" con la chiave API `Servarr`), così i contenuti compaiono subito.
+  Una seconda chiave, `Homepage`, serve al widget della pagina iniziale.
 - **Docs:** <https://jellyfin.org/docs/>
 
 ### Seerr — porta 5055

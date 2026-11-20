@@ -37,7 +37,9 @@
 6. A download finito Radarr crea il file in `/data/media/movies/Titolo (Anno)/` con un **hardlink**
    (nessuna copia, nessuno spazio in più) e lo rinomina in modo ordinato.
 7. **Bazarr** cerca i sottotitoli e li mette accanto al film.
-8. **Jellyfin** vede il nuovo file e lo mostra con locandina e trama. Lo guardi da TV/telefono/browser.
+8. Radarr avvisa **Jellyfin** ("aggiorna la libreria"): il film compare in pochi secondi, con
+   locandina e trama. Lo guardi da TV/telefono/browser. (Senza questo avviso Jellyfin se ne
+   accorgerebbe solo alla scansione periodica, dopo ore.)
 9. qBittorrent continua a condividere il file fino a un rapporto di 2 (ha restituito il doppio
    di quanto scaricato), poi si mette in pausa.
 
